@@ -341,6 +341,7 @@ summary::after{font-family:var(--body);font-weight:300;font-size:30px}
 .withvid .lead{position:relative;background:linear-gradient(90deg,var(--paper) 70%,transparent)}
 @media(max-width:900px){.withvid .dots{display:none}}
 .btn.line{background:var(--paper)}.btn.line:hover{background:var(--ink)}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
 
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Martaucy Designs","url":"https://martaucydesigns.biz","telephone":"+1-972-292-8016","email":"mdtaylor@martaucydesigns.biz","foundingDate":"2012","areaServed":"Texas","description":"Veteran owned design and print studio for logos, websites, large format printing, apparel and promotional products."}</script>
@@ -432,15 +433,11 @@ summary::after{font-family:var(--body);font-weight:300;font-size:30px}
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       if (!form.checkValidity()) { form.reportValidity(); return; }
-      // Set data-endpoint on the form to a form service (Formspree, Netlify Forms, Basin) to receive submissions.
-      const endpoint = form.dataset.endpoint;
-      if (!endpoint) {
-        show('The online form is not connected yet. Please call (972) 292-8016 or email mdtaylor@martaucydesigns.biz and you will hear back within one business day.');
-        return;
-      }
+      // Netlify Forms: post the fields, URL-encoded, to the site root.
+      const body = new URLSearchParams(new FormData(form)).toString();
       show('Sending your job ticket…');
       try {
-        const r = await fetch(endpoint, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+        const r = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
         if (!r.ok) throw new Error('bad status');
         form.reset();
         show('Job ticket received. Marcus will reply within one business day.');
