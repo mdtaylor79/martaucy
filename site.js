@@ -1,67 +1,58 @@
 {
-  // Mobile menu
-  const menu = document.querySelector('.menu');
-  const nav = document.getElementById('nav');
-  if (menu && nav) {
-    menu.addEventListener('click', () => {
-      const open = nav.classList.toggle('open');
-      menu.setAttribute('aria-expanded', String(open));
-    });
-  }
-
   // Footer year
   for (const y of document.querySelectorAll('[data-year]')) y.textContent = String(new Date().getFullYear());
 
-  // Reveal on scroll
-  const rvs = document.querySelectorAll('.rv');
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((es) => {
-      for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-    }, { threshold: 0.12 });
-    rvs.forEach((el) => io.observe(el));
-  } else rvs.forEach((el) => el.classList.add('in'));
-
-  // Work filters
+  // Work page filters
   const fbtns = document.querySelectorAll('.filters button');
-  const pieces = document.querySelectorAll('.piece[data-cat]');
-  const applyFilter = (cat) => {
+  const pieces = document.querySelectorAll('.pc[data-cat]');
+  const count = document.querySelector('.count');
+  const labels = { all: 'all', branding: 'identity', web: 'web', print: 'large format', apparel: 'apparel', promo: 'promo' };
+  const apply = (cat) => {
+    let n = 0;
     fbtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === cat)));
-    pieces.forEach((p) => { p.hidden = !(cat === 'all' || p.dataset.cat.split(' ').includes(cat)); });
+    pieces.forEach((p) => {
+      const show = cat === 'all' || p.dataset.cat.split(' ').includes(cat);
+      p.hidden = !show;
+      if (show) n++;
+    });
+    if (count) count.textContent = cat === 'all' ? `Showing all ${n} pieces` : `Showing ${n} ${labels[cat]} piece${n === 1 ? '' : 's'}`;
   };
   fbtns.forEach((b) => b.addEventListener('click', () => {
-    applyFilter(b.dataset.f);
-    try { localStorage.setItem('md-filter', b.dataset.f); } catch (e) {}
+    apply(b.dataset.f);
+    try { localStorage.setItem('md-work-filter', b.dataset.f); } catch (e) {}
   }));
   if (fbtns.length) {
     let saved = 'all';
-    try { saved = localStorage.getItem('md-filter') || 'all'; } catch (e) {}
-    applyFilter(saved);
+    try { saved = localStorage.getItem('md-work-filter') || 'all'; } catch (e) {}
+    apply(saved);
   }
 
-  // Quote form: posts to a form service when data-endpoint is set (Formspree, Netlify, etc.)
+  // Contact page: preselect the job from the link (contact.html#web) and handle the form
   const form = document.getElementById('quote');
   if (form) {
+    const want = location.hash.replace('#', '');
+    const pick = want && form.querySelector(`input[name="job"][value="${CSS.escape(want)}"]`);
+    if (pick) pick.checked = true;
+
     const msg = form.querySelector('.msg');
-    const type = form.querySelector('#need');
-    const want = new URLSearchParams(location.search).get('need') || location.hash.replace('#', '');
-    if (type && want) for (const o of type.options) if (o.value === want) type.value = want;
+    const show = (t) => { msg.hidden = false; msg.textContent = t; };
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       if (!form.checkValidity()) { form.reportValidity(); return; }
+      // Set data-endpoint on the form to a form service (Formspree, Netlify Forms, Basin) to receive submissions.
       const endpoint = form.dataset.endpoint;
-      msg.hidden = false;
       if (!endpoint) {
-        msg.textContent = 'This form is not connected yet. Please call (832) 716-0335 or email mdtaylor@martaucydesigns.biz and we will reply within one business day.';
+        show('The online form is not connected yet. Please call (972) 292-8016 or email mdtaylor@martaucydesigns.biz and you will hear back within one business day.');
         return;
       }
-      msg.textContent = 'Sending…';
+      show('Sending your job ticket…');
       try {
         const r = await fetch(endpoint, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
-        if (!r.ok) throw new Error();
+        if (!r.ok) throw new Error('bad status');
         form.reset();
-        msg.textContent = 'Thanks. Your request is in, and Marcus will reply within one business day.';
+        show('Job ticket received. Marcus will reply within one business day.');
       } catch (e) {
-        msg.textContent = 'Something went wrong sending the form. Please call (832) 716-0335 or email mdtaylor@martaucydesigns.biz.';
+        show('The form could not be sent. Please call (972) 292-8016 or email mdtaylor@martaucydesigns.biz.');
       }
     });
   }
